@@ -1,0 +1,135 @@
+# Define API
+    `YouTube youtubeService = getService();` 
+    - Call `getService()` and returns an authed YT API client
+    - Use obj to make requests 
+
+# API Request
+    `YouTube.Search.List request = youtubeService.search().list("");`
+    - `youtubeService` is api obj
+    - "" part ("snippet"), basic descriptive info
+
+# Exc Request
+    `SearchListResponse response = request.execute();`
+    `response.getItems()` - returns list of items can itirate through them
+
+# Params 
+    (Essential)
+part	    .list("snippet")	        Specifies which resource properties to return.
+q	        .setQ("...")	            Search query.
+type	    .setType("video")	        Determines what resource type to search for.
+maxResults	.setMaxResults(25L)	        Maximum number of results per request.
+order	    .setOrder("relevance")	    Determines result ordering.
+  
+  (Optional)
+regionCode	        .setRegionCode("ZA")	            Restricts results to videos viewable in a country.
+relevanceLanguage	.setRelevanceLanguage("en")	        Prioritises results relevant to a language.
+videoDuration	    .setVideoDuration("short")	        Short, medium, long or any.
+videoDefinition	    .setVideoDefinition("high")	        High, standard or any.
+videoCaption	    .setVideoCaption("closedCaption")	Videos with captions or without.
+publishedAfter	    .setPublishedAfter(...)	            Only results published after a date.
+publishedBefore	    .setPublishedBefore(...)	        Only results published before a date.
+channelId	        .setChannelId("...")	            Search within a particular channel.
+pageToken	        .setPageToken("...")	            Retrieve another page of results.
+
+(Reference)
+https://developers.google.com/youtube/data/reference/rest/v3/search/list?utm_source=chatgpt.com
+
+NOTE: type = video - avoids playlists and albumns
+
+# Items Respone
+    `response.getItems().forEach(item -> {` - loop through respone list
+    `item.getSnippet()` - get descriptive information
+        - .getTitle(), .getChannelTitle(), .getVideoId(), etc
+     `item.getId()` - get identifiers
+     - .getVideoId(), getChannelId,getPlaylistId
+    
+# Adding song
+    `playlistItems.insert()`
+    
+    snippet.playlistId - destination playlist
+    snippet.resourceId.videoId - vid to add
+    
+    `snippet.resourceId.kind = "youtube#video";`
+    
+    ## Existing Playlist
+    
+    `
+        PlaylistItem playlistItem = new PlaylistItem();
+
+        ResourceId resourceId = new ResourceId();
+        resourceId.setKind("youtube#video");
+        resourceId.setVideoId(videoId);
+
+        PlaylistItemSnippet snippet = new PlaylistItemSnippet();
+        snippet.setPlaylistId(playlistId);
+        snippet.setResourceId(resourceId);
+
+        playlistItem.setSnippet(snippet);   
+    `
+    
+    ### Exc insertion
+    
+    `
+       YouTube.PlaylistItems.Insert request = youtubeService.playlistItems().insert("snippet", playlistItem);
+
+        PlaylistItem response = request.execute(); 
+    `
+    
+    ## Creating playlist
+        
+        part	"snippet,status"
+        snippet.title	Playlist name.
+        snippet.description	Playlist description.
+        status.privacyStatus	Playlist visibility.
+    
+        `
+            Playlist playlist = new Playlist();
+
+            PlaylistSnippet snippet = new PlaylistSnippet();
+            snippet.setTitle("My Favourite Songs");
+            snippet.setDescription("My personal music collection");
+
+            PlaylistStatus status = new PlaylistStatus();
+            status.setPrivacyStatus("private");
+
+            playlist.setSnippet(snippet);
+            playlist.setStatus(status);
+
+            Playlist response = youtubeService.playlists()
+                .insert("snippet,status", playlist)
+                .execute();
+
+            String playlistId = response.getId();
+        `
+        
+        (Privacy Options)
+        "private" – Only you can access it.
+        "public" – Anyone can find and view it.
+        "unlisted" – Anyone with the link can view it.
+        
+playlists().list()	        Retrieve playlists	        Display available playlists.
+playlists().insert()	    Create playlist	            Let users create playlists.
+playlists().update()	    Modify playlist	            Change title, description or privacy.
+playlists().delete()	    Delete playlist	            Let users delete playlists.
+playlistItems().list()	    Retrieve playlist contents	Display songs already in a playlist.
+playlistItems().insert()	Add video	                Add a selected song.
+playlistItems().delete()	Remove video	            Remove a song.
+playlistItems().update()	Modify playlist item	    Change its position in the playlist.
+
+## Playlist Imports
+`
+    import com.google.api.services.youtube.model.Playlist;
+    import com.google.api.services.youtube.model.PlaylistSnippet;
+    import com.google.api.services.youtube.model.PlaylistStatus;
+    import com.google.api.services.youtube.model.PlaylistItem;
+    import com.google.api.services.youtube.model.PlaylistItemSnippet;
+    import com.google.api.services.youtube.model.PlaylistListResponse;
+    import com.google.api.services.youtube.model.PlaylistItemListResponse;
+    import com.google.api.services.youtube.model.ResourceId;
+`
+
+# API Costs
+
+search.list() costs 100 quota units per request.
+playlistItems.insert() costs 50 quota units per request.
+playlists.list() and playlistItems.list() cost 1 quota unit per request.
