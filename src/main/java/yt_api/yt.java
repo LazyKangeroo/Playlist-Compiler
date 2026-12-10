@@ -10,13 +10,11 @@ import com.google.api.client.extensions.jetty.auth.oauth2.LocalServerReceiver;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow;
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
-import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import com.google.api.client.util.store.FileDataStoreFactory;
 import com.google.api.services.youtube.YouTube;
-import com.google.api.services.youtube.YouTube.Search;
 import com.google.api.services.youtube.model.Playlist;
 import com.google.api.services.youtube.model.PlaylistListResponse;
 import com.google.api.services.youtube.model.SearchListResponse;
@@ -29,18 +27,13 @@ import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.Collection;
 
-import org.mortbay.util.IO;
-
-import com.google.api.services.youtube.model.Playlist;
 import com.google.api.services.youtube.model.PlaylistSnippet;
 import com.google.api.services.youtube.model.PlaylistStatus;
 import com.google.api.services.youtube.model.PlaylistItem;
 import com.google.api.services.youtube.model.PlaylistItemSnippet;
-import com.google.api.services.youtube.model.PlaylistListResponse;
-import com.google.api.services.youtube.model.PlaylistItemListResponse;
 import com.google.api.services.youtube.model.ResourceId;
 
-public class yt {
+public class YT {
     private static final String CLIENT_SECRETS = "/client/client_secret.json";
     private static final Collection<String> SCOPES =
         Arrays.asList("https://www.googleapis.com/auth/youtube.force-ssl");
@@ -53,17 +46,16 @@ public class yt {
     /*
         Constructor
     */
-    public yt() throws GeneralSecurityException, IOException {
+    public YT() throws GeneralSecurityException, IOException {
         this.youtubeService = getService();
     }
-
 
     /**
      * Create an authorized Credential object.
      */
     public static Credential authorize(final NetHttpTransport httpTransport) throws IOException {
         // Load client secrets.
-        InputStream in = yt.class.getResourceAsStream(CLIENT_SECRETS);
+        InputStream in = YT.class.getResourceAsStream(CLIENT_SECRETS);
 
         if (in == null) {
             throw new IOException("Could not find client_secret.json");
@@ -103,6 +95,7 @@ public class yt {
      */
     public SearchListResponse searchSongs(String query)
         throws  IOException {
+
             YouTube.Search.List request = youtubeService.search().list("snippet");
 
             request.setQ(query);
@@ -114,38 +107,38 @@ public class yt {
     }
 
     public boolean addSongs(Track track, UserPlaylist userPlaylist)
-    throws IOException {
-
-        PlaylistItem playlistItem = new PlaylistItem();
-
-        ResourceId resourceId = new ResourceId();
-        resourceId.setKind("youtube#video");
-        resourceId.setVideoId(track.videoId);
-
-        PlaylistItemSnippet snippet = new PlaylistItemSnippet();
-        snippet.setPlaylistId(userPlaylist.id);
-        snippet.setResourceId(resourceId);
-
-        playlistItem.setSnippet(snippet);
-
-        YouTube.PlaylistItems.Insert request = youtubeService.playlistItems().insert("snippet", playlistItem);
-
-        PlaylistItem response = request.execute();
-
-        if (response.getId() == null) {
-            System.out.println(String.format("Failed to add song. [%s]",track.videoTitle));
-            return false;
-        }
-        return true;
-    }
-
-    public PlaylistListResponse getPlaylistArray()
         throws IOException {
 
-            YouTube.Playlists.List request = youtubeService.playlists().list("snippet,contentDetails");
+            PlaylistItem playlistItem = new PlaylistItem();
+
+            ResourceId resourceId = new ResourceId();
+            resourceId.setKind("youtube#video");
+            resourceId.setVideoId(track.videoId);
+
+            PlaylistItemSnippet snippet = new PlaylistItemSnippet();
+            snippet.setPlaylistId(userPlaylist.id);
+            snippet.setResourceId(resourceId);
+
+            playlistItem.setSnippet(snippet);
+
+            YouTube.PlaylistItems.Insert request = youtubeService.playlistItems().insert("snippet", playlistItem);
+
+            PlaylistItem response = request.execute();
+
+            if (response.getId() == null) {
+                System.out.println(String.format("Failed to add song. [%s]",track.videoTitle));
+                return false;
+            }
+            return true;
+    }
+
+    public PlaylistListResponse getExistingPlaylist()
+        throws IOException {
+
+            YouTube.Playlists.List request = youtubeService.playlists().list("snippet,contentDetails,status");
 
             request.setMine(true);
-            request.setMaxResults(15L);
+            request.setMaxResults(20L);
 
             return request.execute();
     }
